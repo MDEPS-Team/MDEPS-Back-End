@@ -34,8 +34,29 @@ public class CollaborationTaskRepository(AppDbContext context)
     public async Task<IReadOnlyList<CollaborationTask>> ListByBoardIdAsync(int boardId, CancellationToken cancellationToken = default) =>
         await context.Set<CollaborationTask>()
             .Where(task => task.BoardId == boardId)
-            .OrderBy(task => task.Id)
+            .OrderByDescending(task => task.Id)
             .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<CollaborationTask>> ListFilteredAsync(
+        string? project,
+        int? boardId,
+        CancellationToken cancellationToken = default)
+    {
+        var query = context.Set<CollaborationTask>().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(project))
+        {
+            var normalizedProject = project.Trim().ToLowerInvariant();
+            query = query.Where(task => task.Project.ToLower() == normalizedProject);
+        }
+
+        if (boardId.HasValue)
+            query = query.Where(task => task.BoardId == boardId.Value);
+
+        return await query
+            .OrderByDescending(task => task.Id)
+            .ToListAsync(cancellationToken);
+    }
 
     public async Task<bool> AnyAsync(CancellationToken cancellationToken = default) =>
         await context.Set<CollaborationTask>().AnyAsync(cancellationToken);

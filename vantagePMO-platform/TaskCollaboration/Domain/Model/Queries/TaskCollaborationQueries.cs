@@ -4,4 +4,4 @@ public record GetAllBoardsQuery;
 
 public record GetBoardMembersByBoardQuery(int BoardId);
 
-public record GetCollaborationTasksQuery(int? BoardId);
+public record GetCollaborationTasksQuery(int? BoardId, string? Project = null);
