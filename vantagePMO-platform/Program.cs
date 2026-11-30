@@ -92,6 +92,7 @@ using vantagePMO_platform.Workspace.Domain.Repositories;
 using vantagePMO_platform.Workspace.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 using vantagePMO_platform.RiskCompliance.Application.Internal.CommandServices;
 using vantagePMO_platform.RiskCompliance.Application.Internal.QueryServices;
+using vantagePMO_platform.RiskCompliance.Application.CommandServices;
 using vantagePMO_platform.RiskCompliance.Application.QueryServices;
 using vantagePMO_platform.RiskCompliance.Domain.Repositories;
 using vantagePMO_platform.RiskCompliance.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
@@ -286,6 +287,7 @@ builder.Services.AddScoped<IWorkspaceSelectionRepository, WorkspaceSelectionRepo
 builder.Services.AddScoped<IRiskItemRepository, RiskItemRepository>();
 builder.Services.AddScoped<IRiskMatrixRepository, RiskMatrixRepository>();
 builder.Services.AddScoped<IComplianceMetricsRepository, ComplianceMetricsRepository>();
+builder.Services.AddScoped<IRiskCommandService, RiskCommandService>();
 builder.Services.AddScoped<IRiskComplianceQueryService, RiskComplianceQueryService>();
 builder.Services.AddScoped<RiskComplianceSampleDataSeeder>();
 

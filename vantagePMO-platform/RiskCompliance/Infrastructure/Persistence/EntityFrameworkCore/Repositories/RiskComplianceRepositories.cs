@@ -9,10 +9,22 @@ namespace vantagePMO_platform.RiskCompliance.Infrastructure.Persistence.EntityFr
 public class RiskItemRepository(AppDbContext context)
     : BaseRepository<RiskItem>(context), IRiskItemRepository
 {
-    public async Task<IReadOnlyList<RiskItem>> ListOrderedAsync(CancellationToken cancellationToken = default) =>
-        await context.Set<RiskItem>()
-            .OrderBy(item => item.Id)
+    public async Task<IReadOnlyList<RiskItem>> ListOrderedAsync(
+        string? segment = null,
+        CancellationToken cancellationToken = default)
+    {
+        var query = context.Set<RiskItem>().AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(segment))
+        {
+            var normalizedSegment = segment.Trim().ToLowerInvariant();
+            query = query.Where(item => item.Segment.ToLower() == normalizedSegment);
+        }
+
+        return await query
+            .OrderByDescending(item => item.Id)
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<bool> AnyAsync(CancellationToken cancellationToken = default) =>
         await context.Set<RiskItem>().AnyAsync(cancellationToken);

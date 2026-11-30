@@ -1,3 +1,5 @@
+using vantagePMO_platform.RiskCompliance.Domain.Model.Commands;
+
 namespace vantagePMO_platform.RiskCompliance.Domain.Model.Aggregates;
 
 public class RiskItem
@@ -61,4 +63,16 @@ public class RiskItem
     public bool HasActionPlan { get; private set; }
     public string Segment { get; private set; }
     public string ControlLog { get; private set; }
+
+    public void Update(UpdateRiskCommand command)
+    {
+        if (command.Description is not null) Description = command.Description;
+        if (command.Severity is not null) Severity = command.Severity;
+        if (command.Likelihood is not null) Likelihood = command.Likelihood;
+        if (command.Impact is not null) Impact = command.Impact;
+        if (command.Status is not null) Status = command.Status;
+        if (command.HasActionPlan.HasValue) HasActionPlan = command.HasActionPlan.Value;
+        if (command.Segment is not null) Segment = command.Segment;
+        if (command.ControlLog is not null) ControlLog = command.ControlLog;
+    }
 }

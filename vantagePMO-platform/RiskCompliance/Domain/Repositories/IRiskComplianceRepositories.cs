@@ -5,7 +5,9 @@ namespace vantagePMO_platform.RiskCompliance.Domain.Repositories;
 
 public interface IRiskItemRepository : IBaseRepository<RiskItem>
 {
-    Task<IReadOnlyList<RiskItem>> ListOrderedAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RiskItem>> ListOrderedAsync(
+        string? segment = null,
+        CancellationToken cancellationToken = default);
 
     Task<bool> AnyAsync(CancellationToken cancellationToken = default);
 }

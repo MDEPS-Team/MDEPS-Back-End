@@ -13,7 +13,7 @@ public class RiskComplianceQueryService(
     public Task<IReadOnlyList<RiskItem>> Handle(
         GetAllRisksQuery query,
         CancellationToken cancellationToken = default) =>
-        riskItemRepository.ListOrderedAsync(cancellationToken);
+        riskItemRepository.ListOrderedAsync(query.Segment, cancellationToken);
 
     public Task<IReadOnlyList<RiskMatrix>> Handle(
         GetAllRiskMatricesQuery query,
