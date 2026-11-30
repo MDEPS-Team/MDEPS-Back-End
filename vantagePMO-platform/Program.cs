@@ -158,12 +158,29 @@ builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
+    const string bearerScheme = "Bearer";
+
     options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Vantage PMO API",
         Version = "v1",
         Description = "Vantage PMO backend (DDD + CQRS, modular monolith)."
     });
+
+    options.AddSecurityDefinition(bearerScheme, new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Name = "Authorization"
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference(bearerScheme, document)] = []
+    });
+
     options.EnableAnnotations();
 });
 
