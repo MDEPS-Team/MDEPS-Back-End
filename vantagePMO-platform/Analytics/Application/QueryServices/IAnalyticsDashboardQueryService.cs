@@ -8,4 +8,8 @@ public interface IAnalyticsDashboardQueryService
     Task<IReadOnlyList<AnalyticsDashboard>> Handle(
         GetAllAnalyticsDashboardsQuery query,
         CancellationToken cancellationToken = default);
+
+    Task<LiveSummary> GetLiveSummaryAsync(
+        int? userId,
+        CancellationToken cancellationToken = default);
 }

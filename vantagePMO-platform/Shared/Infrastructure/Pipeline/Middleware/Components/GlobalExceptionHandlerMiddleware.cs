@@ -1,11 +1,9 @@
-using System.Net.Mime;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using vantagePMO_platform.Shared.Resources.Errors;
 using vantagePMO_platform.Shared.Resources;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
-
-// For OperationCanceledException
 
 namespace vantagePMO_platform.Shared.Infrastructure.Pipeline.Middleware.Components;
 
@@ -22,6 +20,11 @@ public class GlobalExceptionHandlerMiddleware(
     IStringLocalizer<CommonMessages> // Corrected to Commons
         commonLocalizer) // Inject IStringLocalizer for common messages like "Internal Server Error"
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
     private readonly IStringLocalizer<CommonMessages> _commonLocalizer = commonLocalizer; 
     private readonly IStringLocalizer<ErrorMessages> _errorLocalizer = errorLocalizer;
 
@@ -48,6 +51,33 @@ public class GlobalExceptionHandlerMiddleware(
             logger.LogWarning(ex, "Unauthorized request: {Message}", ex.Message);
             await HandleUnauthorizedExceptionAsync(context, ex);
         }
+        catch (KeyNotFoundException ex)
+        {
+            logger.LogWarning(ex, "Resource was not found: {Message}", ex.Message);
+            await WriteProblemDetailsAsync(
+                context,
+                StatusCodes.Status404NotFound,
+                "Resource not found",
+                ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            logger.LogWarning(ex, "Request validation failed: {Message}", ex.Message);
+            await WriteProblemDetailsAsync(
+                context,
+                StatusCodes.Status400BadRequest,
+                "Invalid request",
+                ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            logger.LogWarning(ex, "Invalid operation: {Message}", ex.Message);
+            await WriteProblemDetailsAsync(
+                context,
+                StatusCodes.Status400BadRequest,
+                "Invalid operation",
+                ex.Message);
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "An unhandled exception occurred: {Message}", ex.Message);
@@ -65,40 +95,20 @@ public class GlobalExceptionHandlerMiddleware(
      */
     private async Task HandleUnauthorizedExceptionAsync(HttpContext context, UnauthorizedAccessException exception)
     {
-        context.Response.ContentType = MediaTypeNames.Application.Json;
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-
-        var problemDetails = new ProblemDetails
-        {
-            Status = StatusCodes.Status401Unauthorized,
-            Title = _errorLocalizer["IamError.InvalidCredentials"],
-            Detail = exception.Message,
-            Instance = context.Request.Path
-        };
-
-        var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-        var result = JsonSerializer.Serialize(problemDetails, jsonOptions);
-
-        await context.Response.WriteAsync(result);
+        await WriteProblemDetailsAsync(
+            context,
+            StatusCodes.Status401Unauthorized,
+            _errorLocalizer["IamError.InvalidCredentials"],
+            exception.Message);
     }
 
     private async Task HandleOperationCanceledExceptionAsync(HttpContext context, OperationCanceledException exception)
     {
-        context.Response.ContentType = MediaTypeNames.Application.Json;
-        context.Response.StatusCode = StatusCodes.Status409Conflict; // Or 204 No Content if appropriate
-
-        var problemDetails = new ProblemDetails
-        {
-            Status = StatusCodes.Status409Conflict,
-            Title = _errorLocalizer["OperationCancelled"], // Localized title
-            Detail = _errorLocalizer["OperationCancelled"], // Localized detail
-            Instance = context.Request.Path
-        };
-
-        var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-        var result = JsonSerializer.Serialize(problemDetails, jsonOptions);
-
-        await context.Response.WriteAsync(result);
+        await WriteProblemDetailsAsync(
+            context,
+            StatusCodes.Status409Conflict,
+            _errorLocalizer["OperationCancelled"],
+            _errorLocalizer["OperationCancelled"]);
     }
 
     /**
@@ -111,20 +121,32 @@ public class GlobalExceptionHandlerMiddleware(
      */
     private async Task HandleGenericExceptionAsync(HttpContext context, Exception exception)
     {
-        context.Response.ContentType = MediaTypeNames.Application.Json;
-        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await WriteProblemDetailsAsync(
+            context,
+            StatusCodes.Status500InternalServerError,
+            _commonLocalizer["InternalServerError"],
+            _errorLocalizer["GenericError"]);
+    }
+
+    private static async Task WriteProblemDetailsAsync(
+        HttpContext context,
+        int statusCode,
+        string title,
+        string detail)
+    {
+        context.Response.ContentType = "application/problem+json";
+        context.Response.StatusCode = statusCode;
 
         var problemDetails = new ProblemDetails
         {
-            Status = StatusCodes.Status500InternalServerError,
-            Title = _commonLocalizer["InternalServerError"], // Localized title
-            Detail = _errorLocalizer["GenericError"], // Localized generic error message
+            Status = statusCode,
+            Title = title,
+            Detail = detail,
             Instance = context.Request.Path
         };
+        problemDetails.Extensions["traceId"] = context.TraceIdentifier;
 
-        var jsonOptions = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
-        var result = JsonSerializer.Serialize(problemDetails, jsonOptions);
-
+        var result = JsonSerializer.Serialize(problemDetails, JsonOptions);
         await context.Response.WriteAsync(result);
     }
 }

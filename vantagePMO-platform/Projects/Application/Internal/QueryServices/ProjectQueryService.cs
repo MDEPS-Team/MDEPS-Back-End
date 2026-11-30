@@ -11,6 +11,9 @@ public class ProjectQueryService(IProjectRepository projectRepository) : IProjec
         GetAllProjectsQuery query,
         CancellationToken cancellationToken = default)
     {
+        if (query.UserId is > 0)
+            return await projectRepository.FindByUserIdAsync(query.UserId.Value, cancellationToken);
+
         return await projectRepository.ListOrderedAsync(cancellationToken);
     }
 

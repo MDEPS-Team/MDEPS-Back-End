@@ -1299,6 +1299,12 @@ namespace vantagePMO_platform.Shared.Infrastructure.Persistence.EntityFrameworkC
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("mention_alerts");
 
+                    b.Property<string>("Methodology")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("methodology");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(40)
@@ -1314,6 +1320,12 @@ namespace vantagePMO_platform.Shared.Infrastructure.Persistence.EntityFrameworkC
                     b.Property<bool>("PushNotifications")
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("push_notifications");
+
+                    b.Property<string>("SummaryFrequency")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("summary_frequency");
 
                     b.Property<string>("Theme")
                         .IsRequired()
@@ -1343,12 +1355,20 @@ namespace vantagePMO_platform.Shared.Infrastructure.Persistence.EntityFrameworkC
                         .HasColumnType("varchar(20)")
                         .HasColumnName("updated_at");
 
+                    b.Property<int>("UserId")
+                        .HasColumnType("int")
+                        .HasColumnName("user_id");
+
                     b.Property<bool>("WeeklyDigest")
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("weekly_digest");
 
                     b.HasKey("Id")
                         .HasName("p_k_user_settings");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("i_x_user_settings_user_id");
 
                     b.ToTable("user_settings", (string)null);
                 });

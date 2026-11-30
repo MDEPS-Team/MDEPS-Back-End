@@ -1,6 +1,6 @@
 namespace vantagePMO_platform.RiskCompliance.Domain.Model.Queries;
 
-public record GetAllRisksQuery;
+public record GetAllRisksQuery(string? Segment = null);
 
 public record GetAllRiskMatricesQuery;
 

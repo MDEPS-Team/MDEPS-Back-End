@@ -12,7 +12,7 @@ public class ProjectRepository(AppDbContext context)
     public async Task<IReadOnlyList<Project>> ListOrderedAsync(CancellationToken cancellationToken = default)
     {
         return await Context.Set<Project>()
-            .OrderBy(project => project.Id)
+            .OrderByDescending(project => project.Id)
             .ToListAsync(cancellationToken);
     }
 
@@ -20,7 +20,7 @@ public class ProjectRepository(AppDbContext context)
     {
         return await Context.Set<Project>()
             .Where(project => project.UserId == userId)
-            .OrderBy(project => project.Id)
+            .OrderByDescending(project => project.Id)
             .ToListAsync(cancellationToken);
     }
 }
