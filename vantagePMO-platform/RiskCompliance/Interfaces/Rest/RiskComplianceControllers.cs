@@ -1,12 +1,15 @@
 using System.Net.Mime;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Swashbuckle.AspNetCore.Annotations;
 using vantagePMO_platform.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 using vantagePMO_platform.RiskCompliance.Application.CommandServices;
 using vantagePMO_platform.RiskCompliance.Application.QueryServices;
+using vantagePMO_platform.RiskCompliance.Domain.Model.Aggregates;
 using vantagePMO_platform.RiskCompliance.Domain.Model.Queries;
 using vantagePMO_platform.RiskCompliance.Interfaces.Rest.Resources;
 using vantagePMO_platform.RiskCompliance.Interfaces.Rest.Transform;
+using vantagePMO_platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 
 namespace vantagePMO_platform.RiskCompliance.Interfaces.Rest;
 
@@ -17,7 +20,8 @@ namespace vantagePMO_platform.RiskCompliance.Interfaces.Rest;
 [SwaggerTag("Risk register")]
 public class RisksController(
     IRiskCommandService riskCommandService,
-    IRiskComplianceQueryService riskComplianceQueryService) : ControllerBase
+    IRiskComplianceQueryService riskComplianceQueryService,
+    AppDbContext dbContext) : ControllerBase
 {
     [HttpGet]
     [SwaggerOperation(Summary = "Get all risks", OperationId = "GetAllRisks")]
@@ -28,6 +32,27 @@ public class RisksController(
     {
         var risks = await riskComplianceQueryService.Handle(new GetAllRisksQuery(segment), cancellationToken);
         return Ok(RiskComplianceResourceFromEntityAssembler.ToResources(risks));
+    }
+
+    [HttpGet("{id:int}")]
+    [SwaggerOperation(Summary = "Get a risk by ID", OperationId = "GetRiskById")]
+    [SwaggerResponse(StatusCodes.Status200OK, "Risk found.", typeof(RiskResource))]
+    [SwaggerResponse(StatusCodes.Status404NotFound, "Risk not found.")]
+    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    {
+        var risk = await dbContext.Set<RiskItem>()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        if (risk is null)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Risk not found.",
+                detail: $"Risk {id} was not found.");
+        }
+
+        return Ok(RiskComplianceResourceFromEntityAssembler.ToResource(risk));
     }
 
     [HttpPost]

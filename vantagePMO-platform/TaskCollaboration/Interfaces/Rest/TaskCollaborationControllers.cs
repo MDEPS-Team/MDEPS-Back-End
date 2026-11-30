@@ -1,5 +1,6 @@
 using System.Net.Mime;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Swashbuckle.AspNetCore.Annotations;
 using vantagePMO_platform.Dashboard.Application.QueryServices;
 using vantagePMO_platform.Dashboard.Domain.Model.Queries;
@@ -7,9 +8,11 @@ using vantagePMO_platform.Dashboard.Interfaces.Rest.Transform;
 using vantagePMO_platform.Iam.Infrastructure.Pipeline.Middleware.Attributes;
 using vantagePMO_platform.TaskCollaboration.Application.CommandServices;
 using vantagePMO_platform.TaskCollaboration.Application.QueryServices;
+using vantagePMO_platform.TaskCollaboration.Domain.Model.Aggregates;
 using vantagePMO_platform.TaskCollaboration.Domain.Model.Queries;
 using vantagePMO_platform.TaskCollaboration.Interfaces.Rest.Resources;
 using vantagePMO_platform.TaskCollaboration.Interfaces.Rest.Transform;
+using vantagePMO_platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 
 namespace vantagePMO_platform.TaskCollaboration.Interfaces.Rest;
 
@@ -134,7 +137,8 @@ public class CollaborationTasksController(
 [SwaggerTag("Collaboration tasks for mobile clients")]
 public class MobileCollaborationTasksController(
     ICollaborationTaskCommandService collaborationTaskCommandService,
-    ICollaborationTaskQueryService collaborationTaskQueryService) : ControllerBase
+    ICollaborationTaskQueryService collaborationTaskQueryService,
+    AppDbContext dbContext) : ControllerBase
 {
     [HttpGet]
     [SwaggerOperation(Summary = "Get collaboration tasks", OperationId = "GetMobileCollaborationTasks")]
@@ -149,6 +153,27 @@ public class MobileCollaborationTasksController(
             cancellationToken);
 
         return Ok(TaskCollaborationResourceFromEntityAssembler.ToResources(tasks));
+    }
+
+    [HttpGet("{id:int}")]
+    [SwaggerOperation(Summary = "Get a collaboration task by ID", OperationId = "GetMobileCollaborationTaskById")]
+    [SwaggerResponse(StatusCodes.Status200OK, "Collaboration task found.", typeof(CollaborationTaskResource))]
+    [SwaggerResponse(StatusCodes.Status404NotFound, "Collaboration task not found.")]
+    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    {
+        var task = await dbContext.Set<CollaborationTask>()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
+
+        if (task is null)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Collaboration task not found.",
+                detail: $"Collaboration task {id} was not found.");
+        }
+
+        return Ok(TaskCollaborationResourceFromEntityAssembler.ToResource(task));
     }
 
     [HttpPost]
