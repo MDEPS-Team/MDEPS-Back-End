@@ -9,9 +9,13 @@ public static class UserSettingsResourceFromEntityAssembler
     public static UserSettingsResource ToResourceFromEntity(UserSettings settings) =>
         new(
             settings.Id,
+            settings.UserId,
             settings.Theme,
             settings.Language,
             settings.Timezone,
+            settings.Methodology,
+            settings.SummaryFrequency,
+            settings.DarkMode,
             settings.DateFormat,
             settings.TimeFormat,
             settings.FirstDayOfWeek,
@@ -34,27 +38,29 @@ public static class UserSettingsResourceFromEntityAssembler
 
 public static class UpdateUserSettingsCommandFromResourceAssembler
 {
-    public static UpdateUserSettingsCommand ToCommandFromResource(UpdateUserSettingsResource resource) =>
+    public static UpdateUserSettingsCommand ToCommandFromResource(
+        UpdateUserSettingsResource resource,
+        UserSettings current) =>
         new(
-            resource.Theme,
-            resource.Language,
-            resource.Timezone,
-            resource.DateFormat,
-            resource.TimeFormat,
-            resource.FirstDayOfWeek,
-            resource.Currency,
-            resource.AccentColor,
-            resource.Density,
-            resource.EmailNotifications,
-            resource.PushNotifications,
-            resource.WeeklyDigest,
-            resource.MentionAlerts,
-            resource.TwoFactorEnabled,
-            resource.ProfileVisibility,
-            resource.DisplayName,
-            resource.JobTitle,
-            resource.Bio,
-            resource.Phone,
-            resource.Department,
+            resource.Theme ?? current.Theme,
+            resource.Language ?? current.Language,
+            resource.TimeZone ?? current.Timezone,
+            resource.DateFormat ?? current.DateFormat,
+            resource.TimeFormat ?? current.TimeFormat,
+            resource.FirstDayOfWeek ?? current.FirstDayOfWeek,
+            resource.Currency ?? current.Currency,
+            resource.AccentColor ?? current.AccentColor,
+            resource.Density ?? current.Density,
+            resource.EmailNotifications ?? current.EmailNotifications,
+            resource.PushNotifications ?? current.PushNotifications,
+            resource.WeeklyDigest ?? current.WeeklyDigest,
+            resource.MentionAlerts ?? current.MentionAlerts,
+            resource.TwoFactorEnabled ?? current.TwoFactorEnabled,
+            resource.ProfileVisibility ?? current.ProfileVisibility,
+            resource.DisplayName ?? current.DisplayName,
+            resource.JobTitle ?? current.JobTitle,
+            resource.Bio ?? current.Bio,
+            resource.Phone ?? current.Phone,
+            resource.Department ?? current.Department,
             DateTime.UtcNow.ToString("yyyy-MM-dd"));
 }
