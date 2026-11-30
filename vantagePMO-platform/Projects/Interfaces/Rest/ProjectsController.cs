@@ -11,6 +11,8 @@ using vantagePMO_platform.Projects.Application.QueryServices;
 using vantagePMO_platform.Projects.Interfaces.Rest.Resources;
 using vantagePMO_platform.Projects.Interfaces.Rest.Transform;
 using vantagePMO_platform.Shared.Application.Model;
+using vantagePMO_platform.Shared.Domain.Repositories;
+using vantagePMO_platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 using vantagePMO_platform.Shared.Interfaces.Rest.ProblemDetails;
 using vantagePMO_platform.Shared.Resources.Errors;
 
@@ -22,6 +24,8 @@ namespace vantagePMO_platform.Projects.Interfaces.Rest;
 [Produces(MediaTypeNames.Application.Json)]
 [SwaggerTag("Project management")]
 public class ProjectsController(
+    AppDbContext dbContext,
+    IUnitOfWork unitOfWork,
     IProjectCommandService projectCommandService,
     IProjectQueryService projectQueryService,
     ProblemDetailsFactory problemDetailsFactory,
@@ -31,9 +35,11 @@ public class ProjectsController(
     [HttpGet]
     [SwaggerOperation(Summary = "Get all projects", OperationId = "GetAllProjects")]
     [SwaggerResponse(StatusCodes.Status200OK, "Projects found.", typeof(IEnumerable<ProjectResource>))]
-    public async Task<IActionResult> GetAllProjects(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAllProjects(
+        [FromQuery] int? userId,
+        CancellationToken cancellationToken)
     {
-        var projects = await projectQueryService.Handle(new GetAllProjectsQuery(), cancellationToken);
+        var projects = await projectQueryService.Handle(new GetAllProjectsQuery(userId), cancellationToken);
         return Ok(ProjectResourceFromEntityAssembler.ToResourcesFromEntities(projects));
     }
 
@@ -95,6 +101,27 @@ public class ProjectsController(
             return Ok(ProjectResourceFromEntityAssembler.ToResourceFromEntity(result.Value!));
 
         return MapErrorToActionResult(result);
+    }
+
+    [HttpDelete("{id:int}")]
+    [SwaggerOperation(Summary = "Delete a project", OperationId = "DeleteProject")]
+    [SwaggerResponse(StatusCodes.Status204NoContent, "Project deleted.")]
+    [SwaggerResponse(StatusCodes.Status404NotFound, "Project not found.")]
+    public async Task<IActionResult> DeleteProject(int id, CancellationToken cancellationToken)
+    {
+        var project = await dbContext.Set<Project>().FindAsync([id], cancellationToken);
+        if (project is null)
+        {
+            return problemDetailsFactory.CreateProblemDetails(
+                this,
+                StatusCodes.Status404NotFound,
+                ProjectsError.ProjectNotFound,
+                localizer["ProjectsError.ProjectNotFound"]);
+        }
+
+        dbContext.Set<Project>().Remove(project);
+        await unitOfWork.CompleteAsync(cancellationToken);
+        return NoContent();
     }
 
     private IActionResult MapErrorToActionResult(Result<Project> result)

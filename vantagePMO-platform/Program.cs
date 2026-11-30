@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -92,6 +94,7 @@ using vantagePMO_platform.Workspace.Domain.Repositories;
 using vantagePMO_platform.Workspace.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 using vantagePMO_platform.RiskCompliance.Application.Internal.CommandServices;
 using vantagePMO_platform.RiskCompliance.Application.Internal.QueryServices;
+using vantagePMO_platform.RiskCompliance.Application.CommandServices;
 using vantagePMO_platform.RiskCompliance.Application.QueryServices;
 using vantagePMO_platform.RiskCompliance.Domain.Repositories;
 using vantagePMO_platform.RiskCompliance.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
@@ -116,6 +119,11 @@ builder.Services.AddRouting(options => options.LowercaseUrls = true);
 builder.Services.AddControllers(options =>
 {
     options.Conventions.Add(new KebabCaseRouteNamingConvention());
+}).AddJsonOptions(options =>
+{
+    options.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+    options.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+    options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
 
 builder.Services.AddCors(options =>
@@ -158,12 +166,29 @@ builder.Services.AddProblemDetails();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
+    const string bearerScheme = "Bearer";
+
     options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "Vantage PMO API",
         Version = "v1",
         Description = "Vantage PMO backend (DDD + CQRS, modular monolith)."
     });
+
+    options.AddSecurityDefinition(bearerScheme, new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Name = "Authorization"
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference(bearerScheme, document)] = []
+    });
+
     options.EnableAnnotations();
 });
 
@@ -269,6 +294,7 @@ builder.Services.AddScoped<IWorkspaceSelectionRepository, WorkspaceSelectionRepo
 builder.Services.AddScoped<IRiskItemRepository, RiskItemRepository>();
 builder.Services.AddScoped<IRiskMatrixRepository, RiskMatrixRepository>();
 builder.Services.AddScoped<IComplianceMetricsRepository, ComplianceMetricsRepository>();
+builder.Services.AddScoped<IRiskCommandService, RiskCommandService>();
 builder.Services.AddScoped<IRiskComplianceQueryService, RiskComplianceQueryService>();
 builder.Services.AddScoped<RiskComplianceSampleDataSeeder>();
 

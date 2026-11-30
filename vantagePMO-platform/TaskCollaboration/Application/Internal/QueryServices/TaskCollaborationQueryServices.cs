@@ -25,10 +25,9 @@ public class CollaborationTaskQueryService(ICollaborationTaskRepository collabor
         GetCollaborationTasksQuery query,
         CancellationToken cancellationToken = default)
     {
-        if (query.BoardId.HasValue)
-            return await collaborationTaskRepository.ListByBoardIdAsync(query.BoardId.Value, cancellationToken);
-
-        var tasks = await collaborationTaskRepository.ListAsync(cancellationToken);
-        return tasks.OrderBy(task => task.Id).ToList();
+        return await collaborationTaskRepository.ListFilteredAsync(
+            query.Project,
+            query.BoardId,
+            cancellationToken);
     }
 }

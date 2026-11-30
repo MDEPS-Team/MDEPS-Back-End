@@ -18,5 +18,9 @@ public interface IBoardMemberRepository
 public interface ICollaborationTaskRepository : IBaseRepository<CollaborationTask>
 {
     Task<IReadOnlyList<CollaborationTask>> ListByBoardIdAsync(int boardId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<CollaborationTask>> ListFilteredAsync(
+        string? project,
+        int? boardId,
+        CancellationToken cancellationToken = default);
     Task<bool> AnyAsync(CancellationToken cancellationToken = default);
 }

@@ -7,23 +7,37 @@ namespace vantagePMO_platform.Profiles.Interfaces.Rest.Transform;
 public static class UpdateProfileCommandFromResourceAssembler
 {
     private const string DateOfBirthFormat = "dd/MM/yyyy";
+    private const string IsoDateOfBirthFormat = "yyyy-MM-dd";
 
     public static UpdateProfileCommand ToCommandFromResource(int profileId, UpdateProfileResource resource)
     {
         DateOnly? dateOfBirth = null;
-        if (resource.DateOfBirth is not null)
+        if (!string.IsNullOrWhiteSpace(resource.DateOfBirth))
         {
-            if (!DateOnly.TryParseExact(
-                    resource.DateOfBirth,
-                    DateOfBirthFormat,
-                    CultureInfo.InvariantCulture,
-                    DateTimeStyles.None,
-                    out var parsed))
+            var rawDateOfBirth = resource.DateOfBirth.Trim();
+            var parsed = DateOnly.TryParseExact(
+                             rawDateOfBirth,
+                             DateOfBirthFormat,
+                             CultureInfo.InvariantCulture,
+                             DateTimeStyles.None,
+                             out var localizedDate)
+                         ? localizedDate
+                         : DateOnly.TryParseExact(
+                             rawDateOfBirth,
+                             IsoDateOfBirthFormat,
+                             CultureInfo.InvariantCulture,
+                             DateTimeStyles.None,
+                             out var isoDate)
+                             ? isoDate
+                             : (DateOnly?)null;
+
+            if (parsed is null)
             {
-                throw new ArgumentException($"Date of birth must use the format {DateOfBirthFormat}.");
+                throw new ArgumentException(
+                    $"Date of birth must use the format {DateOfBirthFormat} or {IsoDateOfBirthFormat}.");
             }
 
-            dateOfBirth = parsed;
+            dateOfBirth = parsed.Value;
         }
 
         return new UpdateProfileCommand(

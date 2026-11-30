@@ -12,9 +12,14 @@ public static class ModelBuilderExtensions
             settings.ToTable("user_settings");
             settings.HasKey(entity => entity.Id);
             settings.Property(entity => entity.Id).ValueGeneratedNever();
+            settings.Property(entity => entity.UserId).IsRequired();
+            settings.HasIndex(entity => entity.UserId).IsUnique();
             settings.Property(entity => entity.Theme).HasMaxLength(20).IsRequired();
             settings.Property(entity => entity.Language).HasMaxLength(10).IsRequired();
             settings.Property(entity => entity.Timezone).HasMaxLength(60).IsRequired();
+            settings.Property(entity => entity.Methodology).HasMaxLength(40).IsRequired();
+            settings.Property(entity => entity.SummaryFrequency).HasMaxLength(40).IsRequired();
+            settings.Ignore(entity => entity.DarkMode);
             settings.Property(entity => entity.DateFormat).HasMaxLength(20).IsRequired();
             settings.Property(entity => entity.TimeFormat).HasMaxLength(10).IsRequired();
             settings.Property(entity => entity.FirstDayOfWeek).HasMaxLength(20).IsRequired();
