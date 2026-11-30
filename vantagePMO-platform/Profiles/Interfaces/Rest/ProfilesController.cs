@@ -1,15 +1,18 @@
 using System.Net.Mime;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Swashbuckle.AspNetCore.Annotations;
 using vantagePMO_platform.Profiles.Domain.Model;
 using vantagePMO_platform.Profiles.Domain.Model.Aggregates;
+using vantagePMO_platform.Profiles.Domain.Model.Commands;
 using vantagePMO_platform.Profiles.Domain.Model.Queries;
 using vantagePMO_platform.Profiles.Application.CommandServices;
 using vantagePMO_platform.Profiles.Application.QueryServices;
 using vantagePMO_platform.Profiles.Interfaces.Rest.Resources;
 using vantagePMO_platform.Profiles.Interfaces.Rest.Transform;
 using vantagePMO_platform.Shared.Application.Model;
+using vantagePMO_platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 using vantagePMO_platform.Shared.Interfaces.Rest.ProblemDetails;
 using vantagePMO_platform.Shared.Resources.Errors;
 
@@ -23,12 +26,39 @@ namespace vantagePMO_platform.Profiles.Interfaces.Rest;
 [Produces(MediaTypeNames.Application.Json)]
 [SwaggerTag("Read and update profiles")]
 public class ProfilesController(
+    AppDbContext dbContext,
     IProfileCommandService profileCommandService,
     IProfileQueryService profileQueryService,
     ProblemDetailsFactory problemDetailsFactory,
     IStringLocalizer<ErrorMessages> localizer,
     ILogger<ProfilesController> logger) : ControllerBase
 {
+    /// <summary>Retrieves the profile associated with an IAM user identifier.</summary>
+    [HttpGet("user/{userId:int}")]
+    [SwaggerOperation(
+        Summary = "Get a profile by user id",
+        Description = "Returns the complete profile associated with the supplied IAM user identifier.",
+        OperationId = "GetProfileByUserIdFromProfiles")]
+    [SwaggerResponse(StatusCodes.Status200OK, "The profile was found.", typeof(ProfileResource))]
+    [SwaggerResponse(StatusCodes.Status404NotFound, "The profile does not exist.")]
+    public async Task<IActionResult> GetProfileByUserId(int userId, CancellationToken cancellationToken)
+    {
+        var profile = await dbContext.Set<Profile>()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(candidate => candidate.UserId == userId, cancellationToken);
+
+        if (profile is null)
+        {
+            return problemDetailsFactory.CreateProblemDetails(
+                this,
+                StatusCodes.Status404NotFound,
+                ProfilesError.ProfileNotFound,
+                localizer["ProfilesError.ProfileNotFound"]);
+        }
+
+        return Ok(ProfileResourceFromEntityAssembler.ToResourceFromEntity(profile));
+    }
+
     /// <summary>Retrieves a profile by its identifier.</summary>
     [HttpGet("{id:int}")]
     [SwaggerOperation(
@@ -102,7 +132,20 @@ public class ProfilesController(
         [FromBody] UpdateProfileResource resource,
         CancellationToken cancellationToken)
     {
-        var command = UpdateProfileCommandFromResourceAssembler.ToCommandFromResource(id, resource);
+        UpdateProfileCommand command;
+        try
+        {
+            command = UpdateProfileCommandFromResourceAssembler.ToCommandFromResource(id, resource);
+        }
+        catch (ArgumentException)
+        {
+            return problemDetailsFactory.CreateProblemDetails(
+                this,
+                StatusCodes.Status400BadRequest,
+                ProfilesError.InvalidProfileData,
+                localizer["ProfilesError.InvalidProfileData"]);
+        }
+
         var result = await profileCommandService.Handle(command, cancellationToken);
 
         if (result.IsSuccess)
