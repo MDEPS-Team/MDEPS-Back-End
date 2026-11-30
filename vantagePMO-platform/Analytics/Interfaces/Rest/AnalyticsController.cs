@@ -27,4 +27,15 @@ public class AnalyticsController(IAnalyticsDashboardQueryService analyticsDashbo
 
         return Ok(AnalyticsDashboardResourceFromEntityAssembler.ToResourcesFromEntities(dashboards));
     }
+
+    [HttpGet("live-summary")]
+    [SwaggerOperation(Summary = "Get live executive summary", OperationId = "GetLiveAnalyticsSummary")]
+    [SwaggerResponse(StatusCodes.Status200OK, "Live summary calculated.", typeof(LiveSummary))]
+    public async Task<IActionResult> GetLiveSummary(
+        [FromQuery] int? userId,
+        CancellationToken cancellationToken)
+    {
+        var summary = await analyticsDashboardQueryService.GetLiveSummaryAsync(userId, cancellationToken);
+        return Ok(summary);
+    }
 }
